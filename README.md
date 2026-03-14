@@ -5,17 +5,17 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Bundle Size](https://img.shields.io/bundlephobia/minzip/tiny-event-intercept)](https://bundlephobia.com/package/tiny-event-intercept)
 
-A lightweight (~1.0KB), zero-dependency TypeScript library for conditional event interception with browser-standard API. Perfect for implementing conditional event handling in modern web applications.
+A lightweight (~1.2KB gzip), zero-dependency TypeScript library for conditional event interception with browser-standard API. Designed for modern web apps and safe to call in SSR or other non-browser environments.
 
 **Languages**: English | [简体中文](./README_zh-CN.md)
 
 ## Features
 
 - **🔒 Type Safe**: Full TypeScript support with strict typing and IntelliSense
-- **🌐 Universal**: SSR compatible, works in Node.js and browser environments
-- **🧹 Memory Safe**: Automatic cleanup mechanisms prevent memory leaks
+- **🌐 Browser-First**: Works in browsers and safely returns a noop cleanup outside the browser
+- **🧹 Predictable Cleanup**: Explicit cleanup with `AbortSignal` support
 - **⚡ Performance**: Optimized event handling with minimal overhead (~700K ops/sec)
-- **📦 Lightweight**: Only ~1.0KB minified, zero dependencies
+- **📦 Lightweight**: About ~1.2KB gzip for the runtime bundle, zero dependencies
 - **🎯 Browser Standard**: Extends native `AddEventListenerOptions` API
 - **🔄 Framework Agnostic**: Works with React, Vue, Svelte, or vanilla JavaScript
 
@@ -61,12 +61,15 @@ function interceptEvents(target: TargetElement, options: InterceptOptions): Clea
 
 // Types
 type TargetElement = EventTarget | (() => EventTarget | null) | null
-type EventTypes = keyof GlobalEventHandlersEventMap | readonly (keyof GlobalEventHandlersEventMap)[]
+type EventTypes<K extends keyof GlobalEventHandlersEventMap = keyof GlobalEventHandlersEventMap> =
+  | K
+  | readonly K[]
 
-interface InterceptOptions extends AddEventListenerOptions {
-  events: EventTypes // Event types to intercept
+interface InterceptOptions<K extends keyof GlobalEventHandlersEventMap = keyof GlobalEventHandlersEventMap>
+  extends AddEventListenerOptions {
+  events: EventTypes<K> // Event types to intercept
   when: () => boolean // Condition function
-  listener: EventListener // Event handler
+  listener: (event: GlobalEventHandlersEventMap[K]) => void // Event handler
   // Inherits: capture?, once?, passive?, signal?
 }
 
@@ -82,6 +85,13 @@ type CleanupFunction = () => void
 **Returns:**
 
 - `CleanupFunction` - Function to remove all event listeners
+
+**Notes:**
+
+- `target === null` defaults to `document`
+- Function targets are resolved once when `interceptEvents()` is called
+- If a target resolver returns `null` or throws, no listeners are attached
+- Use `as const` for event arrays if you want the narrowest union type in `listener`
 
 ## Real-World Use Cases
 
@@ -151,10 +161,10 @@ const cleanup = interceptEvents(featureButton, {
 })
 ```
 
-### 5. Dynamic Target Selection
+### 5. Lazy Target Resolution
 
 ```typescript
-// Intercept clicks on currently active tab
+// Resolve the active tab once when registering listeners
 const cleanup = interceptEvents(() => document.querySelector('.tab.active'), {
   events: 'click',
   when: () => isTabSwitchingDisabled,
@@ -247,10 +257,10 @@ export default {
 
 ## Memory Management
 
-The library provides robust cleanup mechanisms:
+The library provides predictable cleanup mechanisms:
 
 - **Manual cleanup**: Call the returned cleanup function
-- **Automatic cleanup**: Listeners removed on page unload
+- **AbortSignal support**: Native listener cleanup via `signal`
 - **Idempotent**: Safe to call cleanup multiple times
 
 ```typescript

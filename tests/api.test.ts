@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, expectTypeOf, test, vi } from 'vitest'
 import { interceptEvents, type EventTypes } from '../src'
 
 describe('interceptEvents - 新 API', () => {
@@ -125,8 +125,31 @@ describe('interceptEvents - 新 API', () => {
       cleanup()
     })
 
-    test('应该处理函数形式 target 抛出异常的情况', () => {
+    test('函数形式 target 返回 null 时不应该回退到 document', () => {
       let interceptedCount = 0
+      const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+      const cleanup = interceptEvents(() => null, {
+        events: 'click',
+        when: () => true,
+        listener: () => {
+          interceptedCount++
+        },
+      })
+
+      document.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      expect(interceptedCount).toBe(0)
+      expect(consoleWarnSpy).toHaveBeenCalledWith(
+        'interceptEvents: target resolver returned an invalid target',
+      )
+
+      cleanup()
+      consoleWarnSpy.mockRestore()
+    })
+
+    test('函数形式 target 抛出异常时应该安全失败', () => {
+      let interceptedCount = 0
+      const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
       const getTarget = () => {
         throw new Error('Target function error')
       }
@@ -139,11 +162,14 @@ describe('interceptEvents - 新 API', () => {
         },
       })
 
-      // 应该回退到 document
       document.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-      expect(interceptedCount).toBe(1)
+      expect(interceptedCount).toBe(0)
+      expect(consoleWarnSpy).toHaveBeenCalledWith(
+        'interceptEvents: target resolver returned an invalid target',
+      )
 
       cleanup()
+      consoleWarnSpy.mockRestore()
     })
 
     test('应该处理无效事件类型', () => {
@@ -381,31 +407,18 @@ describe('interceptEvents - 新 API', () => {
       expect(interceptedCount).toBe(1) // 计数不应该增加
     })
 
-    test('应该在页面卸载时自动清理', () => {
-      let interceptedCount = 0
-
+    test('signal 中止后 cleanup 仍然应该是幂等的', () => {
+      const controller = new AbortController()
       const cleanup = interceptEvents(testContainer, {
         events: 'click',
         when: () => true,
-        listener: () => {
-          interceptedCount++
-        },
+        listener: () => {},
+        signal: controller.signal,
       })
 
-      const button = testContainer.querySelector('#test-button') as HTMLButtonElement
+      controller.abort()
 
-      // 事件应该正常工作
-      button.click()
-      expect(interceptedCount).toBe(1)
-
-      // 模拟页面卸载
-      window.dispatchEvent(new Event('beforeunload'))
-
-      // 卸载后，事件不应该被拦截
-      button.click()
-      expect(interceptedCount).toBe(1) // 计数不应该增加
-
-      // 手动调用清理函数应该是安全的
+      expect(() => cleanup()).not.toThrow()
       expect(() => cleanup()).not.toThrow()
     })
   })
@@ -460,32 +473,31 @@ describe('interceptEvents - 新 API', () => {
 
       globalThis.window = originalWindow
     })
+  })
 
-    test('在没有window.addEventListener的环境中应该返回基本清理函数', () => {
-      const originalAddEventListener = window.addEventListener
-      delete (window as unknown as { addEventListener?: typeof window.addEventListener })
-        .addEventListener
-
-      let interceptedCount = 0
-
-      const cleanup = interceptEvents(testContainer, {
-        events: 'click',
+  describe('类型推断', () => {
+    test('应该为单个事件推断具体事件类型', () => {
+      const cleanup = interceptEvents(document, {
+        events: 'keydown',
         when: () => true,
-        listener: () => {
-          interceptedCount++
+        listener: (event) => {
+          expectTypeOf(event).toEqualTypeOf<KeyboardEvent>()
         },
       })
 
-      const button = testContainer.querySelector('#test-button') as HTMLButtonElement
-      button.click()
-      expect(interceptedCount).toBe(1)
+      cleanup()
+    })
 
-      // 应该返回基本的清理函数，不包含 beforeunload 处理
-      expect(cleanup).toBeTypeOf('function')
-      expect(() => cleanup()).not.toThrow()
+    test('应该为多个事件推断联合事件类型', () => {
+      const cleanup = interceptEvents(document, {
+        events: ['click', 'keydown'] as const,
+        when: () => true,
+        listener: (event) => {
+          expectTypeOf(event).toEqualTypeOf<MouseEvent | KeyboardEvent>()
+        },
+      })
 
-      // 恢复原始方法
-      window.addEventListener = originalAddEventListener
+      cleanup()
     })
   })
 })

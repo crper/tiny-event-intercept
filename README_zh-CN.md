@@ -5,17 +5,17 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Bundle Size](https://img.shields.io/bundlephobia/minzip/tiny-event-intercept)](https://bundlephobia.com/package/tiny-event-intercept)
 
-轻量级（约 1.0KB）、零依赖的 TypeScript 条件性事件拦截库，采用浏览器标准 API。专为现代 Web 应用中的条件事件处理而设计。
+轻量级（运行时代码约 1.2KB gzip）、零依赖的 TypeScript 条件性事件拦截库，采用浏览器标准 API。面向现代 Web 应用设计，并且在 SSR 或非浏览器环境中可安全调用。
 
 **语言**: [English](./README.md) | 简体中文
 
 ## 特性
 
 - **🔒 类型安全**: 完整 TypeScript 支持，严格类型检查和智能提示
-- **🌐 通用性**: SSR 兼容，支持 Node.js 和浏览器环境
-- **🧹 内存安全**: 自动清理机制，防止内存泄漏
+- **🌐 浏览器优先**: 在浏览器中工作，在非浏览器环境下安全返回 noop cleanup
+- **🧹 清理可控**: 显式 cleanup，并支持 `AbortSignal`
 - **⚡ 高性能**: 优化的事件处理，最小开销（约 70万 ops/sec）
-- **📦 轻量级**: 仅约 1.0KB 压缩后大小，零依赖
+- **📦 轻量级**: 运行时代码约 1.2KB gzip，零依赖
 - **🎯 浏览器标准**: 扩展原生 `AddEventListenerOptions` API
 - **🔄 框架无关**: 支持 React、Vue、Svelte 或原生 JavaScript
 
@@ -60,12 +60,15 @@ function interceptEvents(target: TargetElement, options: InterceptOptions): Clea
 
 // 类型定义
 type TargetElement = EventTarget | (() => EventTarget | null) | null
-type EventTypes = keyof GlobalEventHandlersEventMap | readonly (keyof GlobalEventHandlersEventMap)[]
+type EventTypes<K extends keyof GlobalEventHandlersEventMap = keyof GlobalEventHandlersEventMap> =
+  | K
+  | readonly K[]
 
-interface InterceptOptions extends AddEventListenerOptions {
-  events: EventTypes // 要拦截的事件类型
+interface InterceptOptions<K extends keyof GlobalEventHandlersEventMap = keyof GlobalEventHandlersEventMap>
+  extends AddEventListenerOptions {
+  events: EventTypes<K> // 要拦截的事件类型
   when: () => boolean // 条件函数
-  listener: EventListener // 事件处理函数
+  listener: (event: GlobalEventHandlersEventMap[K]) => void // 事件处理函数
   // 继承: capture?, once?, passive?, signal?
 }
 
@@ -81,6 +84,13 @@ type CleanupFunction = () => void
 **返回值:**
 
 - `CleanupFunction` - 移除所有事件监听器的函数
+
+**说明:**
+
+- `target === null` 时默认使用 `document`
+- 函数形式的 `target` 只会在调用 `interceptEvents()` 时解析一次
+- 如果 target resolver 返回 `null` 或抛错，不会绑定任何监听器
+- 如果希望数组事件在 `listener` 中保留更窄的联合类型，建议使用 `as const`
 
 ## 使用示例
 
@@ -130,11 +140,11 @@ const cleanup = interceptEvents(button, {
 })
 ```
 
-### 动态目标函数
+### 延迟解析目标
 
 ```typescript
 const cleanup = interceptEvents(
-  () => document.querySelector('.active-element'), // 动态目标
+  () => document.querySelector('.active-element'), // 注册时解析一次
   {
     events: 'click',
     when: () => isInterceptMode,
@@ -223,10 +233,10 @@ export default {
 
 ## 内存管理
 
-库提供强大的清理机制：
+库提供可预测的清理机制：
 
 - **手动清理**: 调用返回的清理函数
-- **自动清理**: 页面卸载时移除监听器
+- **AbortSignal 支持**: 使用原生 `signal` 管理监听器生命周期
 - **幂等性**: 安全地多次调用清理函数
 
 ```typescript

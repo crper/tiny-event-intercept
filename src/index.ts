@@ -38,7 +38,7 @@ function isValidEventTarget(target: unknown): target is EventTarget {
  */
 function resolveTarget(target: TargetElement): EventTarget | null {
   if (target === null) {
-    return null
+    return document
   }
 
   if (typeof target === 'function') {
@@ -80,7 +80,10 @@ function isValidInterceptOptions(options: unknown): options is InterceptOptions 
  * @param options 拦截选项，包含事件类型、条件函数、监听器等
  * @returns 清理函数，用于移除所有事件监听器
  */
-export function interceptEvents(target: TargetElement, options: InterceptOptions): CleanupFunction {
+export function interceptEvents<K extends keyof GlobalEventHandlersEventMap>(
+  target: TargetElement,
+  options: InterceptOptions<K>,
+): CleanupFunction {
   // SSR 兼容性检查
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     return NOOP_CLEANUP
@@ -93,9 +96,13 @@ export function interceptEvents(target: TargetElement, options: InterceptOptions
   }
 
   // 解析目标元素
-  const resolvedTarget = resolveTarget(target) || document
+  const resolvedTarget = resolveTarget(target)
   if (!isValidEventTarget(resolvedTarget)) {
-    console?.warn?.('interceptEvents: invalid target element')
+    console?.warn?.(
+      typeof target === 'function'
+        ? 'interceptEvents: target resolver returned an invalid target'
+        : 'interceptEvents: invalid target element',
+    )
     return NOOP_CLEANUP
   }
 
@@ -136,7 +143,7 @@ export function interceptEvents(target: TargetElement, options: InterceptOptions
 
       // 检查条件，只有满足条件时才处理事件
       if (when()) {
-        listener(event)
+        listener(event as GlobalEventHandlersEventMap[K])
       }
     }
 
@@ -155,18 +162,6 @@ export function interceptEvents(target: TargetElement, options: InterceptOptions
       resolvedTarget.removeEventListener(eventType, eventListener, listenerOptions)
     })
     listeners.clear()
-  }
-
-  // 页面卸载时自动清理（兜底机制）
-  if (typeof window !== 'undefined' && window.addEventListener) {
-    const autoCleanup = () => cleanup()
-    window.addEventListener('beforeunload', autoCleanup, { once: true })
-
-    // 返回增强的清理函数，同时移除自动清理监听器
-    return () => {
-      window.removeEventListener('beforeunload', autoCleanup)
-      cleanup()
-    }
   }
 
   return cleanup
