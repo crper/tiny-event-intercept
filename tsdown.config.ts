@@ -5,12 +5,15 @@ export default defineConfig({
     main: './src/index.ts',
   },
   platform: 'browser',
-  format: ['cjs', 'esm'],
+  format: ['esm', 'cjs'],
   dts: true,
   clean: true,
   outDir: 'dist',
+  outExtensions({ format }) {
+    return {
+      js: format === 'cjs' ? '.cjs' : '.js',
+    }
+  },
   target: 'es2020',
-  exports: true,
   minify: 'dce-only',
-  external: [],
 })

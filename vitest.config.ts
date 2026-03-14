@@ -26,6 +26,7 @@ export default defineConfig({
         'dist/',
         'tests/',
         '**/*.d.ts',
+        'src/types.ts',
         '**/*.config.*',
         '**/*.test.*',
         '**/*.spec.*',
@@ -57,11 +58,6 @@ export default defineConfig({
 
     // 使用线程池并行运行测试，提高性能
     pool: 'threads',
-
-    // 线程池配置选项
-    poolOptions: {
-      threads: {},
-    },
 
     // 测试序列配置
     sequence: {

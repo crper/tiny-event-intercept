@@ -1,14 +1,16 @@
 {
   "name": "tiny-event-intercept",
   "version": "1.0.0",
-  "description": "Lightweight (~1.0KB) TypeScript library for conditional event interception with browser-standard API. Zero dependencies, SSR compatible, robust edge case handling.",
-  "main": "./dist/main.js",
-  "module": "./dist/main.mjs",
+  "description": "Lightweight (~1.2KB gzip) TypeScript library for conditional event interception with browser-standard API. Zero dependencies, browser-first, SSR-safe.",
+  "type": "module",
+  "main": "./dist/main.cjs",
+  "module": "./dist/main.js",
   "types": "./dist/main.d.ts",
   "exports": {
     ".": {
-      "import": "./dist/main.mjs",
-      "require": "./dist/main.js"
+      "types": "./dist/main.d.ts",
+      "import": "./dist/main.js",
+      "require": "./dist/main.cjs"
     },
     "./package.json": "./package.json"
   },
@@ -31,7 +33,7 @@
     "changelog": "conventional-changelog -p conventionalcommits -i CHANGELOG.md -s",
     "changelog:full": "conventional-changelog -p conventionalcommits -i CHANGELOG.md -s -r 0",
     "prepublishOnly": "pnpm run typecheck && pnpm run lint && pnpm run test && pnpm run build",
-    "publish:dry": "npm publish --dry-run"
+    "publish:dry": "pnpm run prepublishOnly && npm pack --dry-run"
   },
   "keywords": [
     "event-intercept",
@@ -66,25 +68,26 @@
     "url": "https://github.com/crper/tiny-event-intercept/issues"
   },
   "homepage": "https://github.com/crper/tiny-event-intercept#readme",
+  "packageManager": "pnpm@10.32.1",
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.19.0"
   },
   "sideEffects": false,
   "devDependencies": {
-    "@commitlint/cli": "^19.8.1",
-    "@commitlint/config-conventional": "^19.8.1",
-    "@vitest/coverage-v8": "^3.2.4",
-    "conventional-changelog-cli": "^5.0.0",
-    "conventional-changelog-conventionalcommits": "^9.1.0",
-    "jsdom": "^26.1.0",
-    "oxlint": "^1.7.0",
-    "pnpm": "^10.13.1",
-    "prettier": "^3.6.2",
-    "simple-git-hooks": "^2.13.0",
-    "tsdown": "^0.12.9",
-    "tsx": "^4.20.3",
-    "typescript": "^5.8.3",
-    "vitest": "^3.2.4"
+    "@commitlint/cli": "^20.4.4",
+    "@commitlint/config-conventional": "^20.4.4",
+    "@vitest/coverage-v8": "^4.1.0",
+    "conventional-changelog": "^7.2.0",
+    "conventional-changelog-conventionalcommits": "^9.3.0",
+    "jsdom": "^28.1.0",
+    "oxlint": "^1.55.0",
+    "pnpm": "^10.32.1",
+    "prettier": "^3.8.1",
+    "simple-git-hooks": "^2.13.1",
+    "tsdown": "^0.21.2",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.0"
   },
   "simple-git-hooks": {
     "pre-commit": "npx --no lint-staged",

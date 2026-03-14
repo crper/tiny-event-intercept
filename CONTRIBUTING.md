@@ -54,6 +54,7 @@
 
 本项目使用以下工具来保证代码质量和开发效率：
 
+- **Node.js**：建议使用 `>=20.19.0`。当前开发工具链（`tsdown@0.21`、`vitest@4`）要求 Node 20+。
 - **pnpm**：包管理器。请确保您已安装 `pnpm` (`npm install -g pnpm`)。
 - **TypeScript**：类型安全的 JavaScript 超集。
 - **tsdown**：用于 TypeScript 项目的构建工具。
