@@ -1,6 +1,6 @@
 {
   "name": "tiny-event-intercept",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Lightweight (~1.2KB gzip) TypeScript library for conditional event interception with browser-standard API. Zero dependencies, browser-first, SSR-safe.",
   "type": "module",
   "main": "./dist/main.cjs",

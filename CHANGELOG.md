@@ -1,3 +1,17 @@
+## 2.0.0 (2026-03-14)
+
+### Features
+
+- tighten target resolution so resolver functions fail closed instead of falling back to `document`
+- narrow `listener` event types from the declared event names for better TypeScript inference
+- ship ESM-first package metadata with explicit CommonJS outputs and refreshed build tooling
+
+### BREAKING CHANGES
+
+- target resolver functions that return `null` or throw no longer attach listeners to `document`
+- listeners are no longer auto-removed on `beforeunload`; use the returned cleanup function or `AbortSignal`
+- local development now requires Node.js `>=20.19.0`
+
 ## 1.0.0 (2025-07-18)
 
 🎉 **Initial Release - Browser-Standard Event Interception**
